@@ -6,7 +6,6 @@
 //
 
 import UIKit
-import EventKit
 
 final class MainViewController: UIViewController {
     
@@ -35,7 +34,7 @@ final class MainViewController: UIViewController {
         super.viewDidLoad()
         setupNavigationBar()
         bindView()
-        observeCalendarChanges()
+        viewModel.observeCalendarChanges()
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -55,7 +54,7 @@ final class MainViewController: UIViewController {
         navigationItem.titleView = CustomLabel(text: viewModel.list.rawValue, fontSize: 20, fontWeight: .semibold)
         if viewModel.list == .mine {
             navigationItem.rightBarButtonItem = UIBarButtonItem(
-                barButtonSystemItem: .add, target: self, action: #selector(addTapped)
+                barButtonSystemItem: .add, target: self, action: #selector(addEventButtonTapped)
             )
         } else {
             let importButton = UIBarButtonItem(
@@ -98,6 +97,18 @@ final class MainViewController: UIViewController {
             guard let self, let source = mainView.eventList.visibleCell(for: row.event.id) else { return }
             presentShareSheet(for: row, from: source)
         }
+        
+        viewModel.onEvent = { [weak self] event in
+            switch event {
+            case .calendarChanged:
+                self?.reloadIfVisible()
+                
+            case .didEnterBackground:
+                self?.stopTimer()
+            }
+        }
+        
+        viewModel.observeCalendarChanges()
     }
     
     private func select(_ range: EventRange) {
@@ -107,27 +118,12 @@ final class MainViewController: UIViewController {
         loadEvents()
     }
     
-    private func observeCalendarChanges() {
-        let center = NotificationCenter.default
-        var notifications: [Notification.Name] = [
-            .NSCalendarDayChanged,
-            UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification
-        ]
-        if viewModel.list == .mine { notifications.append(.EKEventStoreChanged) }
-        for name in notifications {
-            center.addObserver(self, selector: #selector(reloadIfVisible), name: name, object: nil)
-        }
-        center.addObserver(
-            self, selector: #selector(stopTimer), name: UIApplication.didEnterBackgroundNotification, object: nil
-        )
-    }
-    
-    @objc private func reloadIfVisible() {
+    private func reloadIfVisible() {
         guard viewIfLoaded?.window != nil else { return }
         loadEvents()
     }
     
-    @objc private func stopTimer() {
+    private func stopTimer() {
         refreshTimer?.invalidate()
         refreshTimer = nil
     }
@@ -157,7 +153,7 @@ final class MainViewController: UIViewController {
         RunLoop.main.add(timer, forMode: .common)
     }
     
-    @objc private func addTapped() {
+    @objc private func addEventButtonTapped() {
         let date = viewModel.defaultEventDate()
         
         guard date > Date() else {

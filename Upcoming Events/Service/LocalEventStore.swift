@@ -9,9 +9,14 @@ import Foundation
 
 struct LocalEventStore {
     let directory: URL
+    private let fileManagerService: FileManagerProtocol
 
-    init(directory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]) {
+    init(
+        directory: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0],
+        fileManagerService: FileManagerProtocol = FileManagerService()
+    ) {
         self.directory = directory
+        self.fileManagerService = fileManagerService
     }
 
     func events(in list: EventList) throws -> [UpcomingEvent] {
@@ -34,7 +39,7 @@ struct LocalEventStore {
         }
         
         let data = try JSONEncoder().encode(events)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try fileManagerService.createDirectory(at: directory)
         try data.write(to: file(for: list), options: .atomic)
         return events
     }

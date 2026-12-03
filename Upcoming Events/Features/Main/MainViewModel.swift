@@ -5,7 +5,8 @@
 //  Created by Daniel Husiuk on 25.11.2026.
 //
 
-import Foundation
+import UIKit
+import EventKit
 
 struct EventRow: Equatable {
     let event: UpcomingEvent
@@ -16,6 +17,11 @@ struct EventRow: Equatable {
 struct EventSection: Equatable {
     let title: String
     let rows: [EventRow]
+}
+
+enum MainViewModelNotification {
+    case calendarChanged
+    case didEnterBackground
 }
 
 final class MainViewModel {
@@ -33,6 +39,9 @@ final class MainViewModel {
     private(set) var range: EventRange = .week
     private(set) var customDate: Date
     private(set) var loadErrorMessage: String?
+    
+    var onEvent: ((MainViewModelNotification) -> Void)?
+    private var notificationObservers: [NSObjectProtocol] = []
 
     init(
         list: EventList,
@@ -52,6 +61,10 @@ final class MainViewModel {
         headerFormatter.calendar = calendar
         headerFormatter.timeZone = calendar.timeZone
         headerFormatter.dateTemplate = "MMMdyyyy"
+    }
+    
+    deinit {
+        notificationObservers.forEach(NotificationCenter.default.removeObserver)
     }
 
     func select(_ range: EventRange) {
@@ -186,5 +199,37 @@ final class MainViewModel {
             return "\(minutes) min"
         }
         return "less than a min"
+    }
+    
+    func observeCalendarChanges() {
+        let center = NotificationCenter.default
+        var notifications: [Notification.Name] = [
+            .NSCalendarDayChanged,
+            UIApplication.didBecomeActiveNotification,
+            UIApplication.significantTimeChangeNotification
+        ]
+        if list == .mine {
+            notifications.append(.EKEventStoreChanged)
+        }
+        
+        for name in notifications {
+            let observer = center.addObserver(
+                forName: name,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.onEvent?(.calendarChanged)
+            }
+            notificationObservers.append(observer)
+        }
+        
+        let backgroundObserver = center.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.onEvent?(.didEnterBackground)
+        }
+        notificationObservers.append(backgroundObserver)
     }
 }
