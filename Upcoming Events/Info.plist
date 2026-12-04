@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan a QR code to import a shared event into Upcoming Events.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Show your upcoming calendar events and the time remaining until each one.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Show your upcoming calendar events and the time remaining until each one.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
